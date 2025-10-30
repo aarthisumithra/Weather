@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Weather App for Jamie</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(to right, #89f7fe, #66a6ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      text-align: center;
+      width: 300px;
+    }
+    input {
+      width: 80%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    button {
+      padding: 8px 15px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>🌤 Weather App for Jamie</h2>
+    <input type="text" id="cityInput" placeholder="Enter city name">
+    <button onclick="getWeather()">Search</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      
+      if (!city) {
+        resultDiv.innerHTML = "<p>Please enter a city.</p>";
+        return;
+      }
+
+      try {
+        // Step 1: Get coordinates
+        const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}`);
+        const geoData = await geoResponse.json();
+        
+        if (!geoData.results || geoData.results.length === 0) {
+          resultDiv.innerHTML = `<p>City not found.</p>`;
+          return;
+        }
+
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // Step 2: Get current weather
+        const weatherResponse = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
+        const weatherData = await weatherResponse.json();
+
+        const { temperature, windspeed, weathercode } = weatherData.current_weather;
+
+        // Weather code meanings (simplified)
+        const codes = {
+          0: "Clear sky ☀️",
+          1: "Mainly clear 🌤",
+          2: "Partly cloudy ⛅",
+          3: "Overcast ☁️",
+          45: "Fog 🌫",
+          51: "Light drizzle 🌦",
+          61: "Rain 🌧",
+          71: "Snow 🌨",
+        };
+
+        resultDiv.innerHTML = `
+          <h3>${name}, ${country}</h3>
+          <p>${codes[weathercode] || "Weather data"}</p>
+          <p>🌡 Temperature: ${temperature}°C</p>
+          <p>💨 Wind Speed: ${windspeed} km/h</p>
+        `;
+      } catch (error) {
+        resultDiv.innerHTML = `<p>Error fetching weather data.</p>`;
+        console.error(error);
+      }
+    }
+  </script>
+
+</body>
+</html>
